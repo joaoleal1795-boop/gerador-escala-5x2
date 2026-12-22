@@ -1,0 +1,11 @@
+{
+  "name": "Gerador de Escala 5x2",
+  "short_name": "Escala 5x2",
+  "description": "Gerador de escala 5x2 baseado na EC 141/2026, sem backend externo.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait",
+  "icons": []
+}
