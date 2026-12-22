@@ -7,6 +7,7 @@ import { useCompanies, DEFAULT_INTAKE } from './hooks/useCompanies';
 import { ModeSelector } from './components/ModeSelector';
 import { CompanySelector } from './components/CompanySelector';
 import { Assistant } from './components/Assistant';
+import { PromptModal } from './components/PromptModal';
 
 export default function App() {
   const {
@@ -23,6 +24,7 @@ export default function App() {
   } = useCompanies();
 
   const [result, setResult] = useState<any>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const handleSaveIntake = useCallback(
     (intake: ScheduleIntake) => {
@@ -43,12 +45,20 @@ export default function App() {
   }, [activeId, saveResult]);
 
   const handleCreateCompany = useCallback(() => {
-    const alias = prompt('Nome/apelido da empresa:');
-    if (!alias) return;
-    const cnpj = prompt('CNPJ (opcional):');
-    createCompany(alias, cnpj || undefined);
-    setResult(null);
+    setShowCreateModal(true);
   }, [createCompany]);
+
+  const handleCreateModalSubmit = useCallback(
+    (values: Record<string, string>) => {
+      const alias = values['Nome/apelido da empresa']?.trim();
+      if (!alias) return;
+      const cnpj = values['CNPJ (opcional)']?.trim() || undefined;
+      createCompany(alias, cnpj);
+      setResult(null);
+      setShowCreateModal(false);
+    },
+    [createCompany]
+  );
 
   if (!activeId || companies.length === 0) {
     return (
@@ -126,6 +136,18 @@ export default function App() {
           }}
         />
       </main>
+
+      <PromptModal
+        open={showCreateModal}
+        title="Nova empresa"
+        fields={[
+          { label: 'Nome/apelido da empresa', placeholder: 'Ex.: Minha Loja LTDA', initialValue: '' },
+          { label: 'CNPJ (opcional)', placeholder: '00.000.000/0000-00', type: 'text', initialValue: '' },
+        ]}
+        onSubmit={handleCreateModalSubmit}
+        onCancel={() => setShowCreateModal(false)}
+        submitLabel="Cadastrar"
+      />
     </div>
   );
 }

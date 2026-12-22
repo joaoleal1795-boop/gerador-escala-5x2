@@ -3,7 +3,42 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
+  }
+
+  /* Força tema claro mesmo quando o celular estiver em modo escuro */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: light;
+    }
+
+    html {
+      color-scheme: light;
+    }
+
+    body {
+      @apply bg-slate-50 text-slate-900;
+    }
+
+    /* Garante que inputs, selects e áreas de texto fiquem com fundo claro e texto escuro */
+    input,
+    select,
+    textarea {
+      @apply bg-white text-slate-900 border-slate-300;
+    }
+
+    /* Garante que qualquer elemento com bg-dark não herde do sistema */
+    * {
+      border-color: inherit;
+    }
   }
 }
