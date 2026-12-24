@@ -221,11 +221,32 @@ export function generateOptimalSchedule(
       .filter((b) => b.weekday === weekday)
       .sort((a, b) => a.level === 'high' ? -1 : a.level === 'medium' ? (b.level === 'high' ? 1 : -1) : 1);
 
+    // Quando não há faixas de tráfego definidas para este dia, cria uma faixa
+    // padrão cobrindo todo o horário de funcionamento (obtido dos turnos
+    // candidatos) para garantir que a escala seja gerada mesmo sem configuração
+    // manual de faixas.
+    let effectiveBands = bandsForDay;
+    if (effectiveBands.length === 0) {
+      const dayShiftsForWeekday = dayShifts;
+      if (dayShiftsForWeekday.length > 0) {
+        const dayStart = Math.min(...dayShiftsForWeekday.map((s) => s.startMinute));
+        const dayEnd = Math.max(...dayShiftsForWeekday.map((s) => s.endMinute));
+        effectiveBands = [
+          {
+            weekday,
+            startMinute: dayStart,
+            endMinute: dayEnd,
+            level: 'medium' as TrafficLevel,
+          },
+        ];
+      }
+    }
+
     // Marca turnos já usados neste dia por vaga.
     const usedByWorker = new Map<string, AssignedShift[]>();
     for (const w of availableWorkers) usedByWorker.set(w.positionCode, []);
 
-    for (const band of bandsForDay) {
+    for (const band of effectiveBands) {
       // headcountByTraffic vem do role; aqui agregamos por nível de tráfego.
       // Cada role declara quantas pessoas precisa por nível. Somamos entre roles.
       let neededByBand = 0;

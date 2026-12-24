@@ -7,7 +7,7 @@
  * diário derivado da regra trabalhista vigente (EC 141/2026).
  */
 
-import type { ScheduleIntake, Weekday } from './intake';
+import type { ScheduleIntake, Weekday, TrafficLevel } from './intake';
 import { getLaborRuleForDate, MIN_REST_BETWEEN_SHIFTS_MINUTES } from './laborRules';
 
 /** Turno candidato gerado pelo motor. */
@@ -65,13 +65,28 @@ export function buildCandidateShifts(intake: ScheduleIntake): CandidateShift[] {
       .filter((b) => b.weekday === weekday)
       .sort((a, b) => a.startMinute - b.startMinute);
 
+    // Quando não há faixas de tráfego definidas para este dia, cria faixas
+    // padrão cobrindo todo o horário de funcionamento para garantir que o
+    // motor sempre gere turnos quando há demanda e vagas disponíveis.
+    const effectiveBands =
+      bandsForDay.length > 0
+        ? bandsForDay
+        : [
+            {
+              weekday,
+              startMinute: dayStart,
+              endMinute: dayEnd,
+              level: 'medium' as TrafficLevel,
+            },
+          ];
+
     // Horários de início possíveis: a cada 30 min dentro da janela,
     // priorizando início de janela e início de cada faixa de pico.
     const startCandidates = new Set<number>();
     for (let m = dayStart; m < dayEnd; m += START_STEP_MINUTES) {
       startCandidates.add(m);
     }
-    for (const band of bandsForDay) {
+    for (const band of effectiveBands) {
       startCandidates.add(band.startMinute);
       // início um pouco antes do pico para preparação/abertura de caixa
       const prepStart = Math.max(dayStart, band.startMinute - 30);
@@ -90,7 +105,7 @@ export function buildCandidateShifts(intake: ScheduleIntake): CandidateShift[] {
         if (effective <= 0) continue;
 
         // Quais faixas de tráfego este turno intersecta.
-        const covered = bandsForDay
+        const covered = effectiveBands
           .filter((b) => b.startMinute < end && b.endMinute > start)
           .map((b) => `${b.weekday}-${b.startMinute}-${b.endMinute}-${b.level}`);
 

@@ -116,9 +116,11 @@ export function ResultScreen({ intake, result, onRegenerate, onExport }: ResultS
         )}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 overflow-x-hidden max-w-full">
         <h2 className="text-sm font-semibold text-slate-900 mb-4">Grade semanal por vaga</h2>
-        <WeeklyGrid workers={result.workers} />
+        <div className="overflow-x-auto">
+          <WeeklyGrid workers={result.workers} />
+        </div>
       </div>
 
       {result.gaps.length > 0 && (

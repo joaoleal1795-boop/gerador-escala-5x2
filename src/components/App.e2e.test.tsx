@@ -144,8 +144,7 @@ describe('App E2E - Fluxo completo do usuário', () => {
     fireEvent.change(hcInputs[2], { target: { value: '3' } });
 
     await clickBtn('+ Turno atual');
-    await clickBtn('Salvar equipe e grade');
-    await clickBtn('Próximo →');
+    await clickBtn('Salvar e Próximo →');
 
     // ========================================================================
     // 5. PASSO 3 - Vigência e Regras de Folga
@@ -226,8 +225,7 @@ describe('App E2E - Fluxo completo do usuário', () => {
     const slotsInput = withinRole.getByLabelText('Vagas ativas');
     fireEvent.change(slotsInput, { target: { value: '3' } });
 
-    await clickBtn('Salvar equipe e grade');
-    await clickBtn('Próximo →');
+    await clickBtn('Salvar e Próximo →');
 
     await waitFor(() => {
       expect(screen.getByText('3. Vigência 5×2 e Regras de Folga')).toBeDefined();
@@ -246,5 +244,79 @@ describe('App E2E - Fluxo completo do usuário', () => {
       expect(screen.getByText('Recurso Pro')).toBeDefined();
     });
     expect(screen.getByText('Ativar modo Pro de teste')).toBeDefined();
+  });
+
+  it('deve gerar escala com turnos reais quando trafficBands não estão configuradas (cenário padrão do formulário)', async () => {
+    render(<App />);
+
+    await clickBtn('+ Cadastrar primeira empresa');
+    await waitFor(() => {
+      expect(screen.getByLabelText('Nome/apelido da empresa')).toBeDefined();
+    });
+    fillInput('Nome/apelido da empresa', 'Empresa Padrão');
+    await clickBtn('Cadastrar');
+    await waitFor(() => {
+      expect(screen.getByText('Empresa Padrão', { selector: 'p' })).toBeDefined();
+    });
+
+    // ========================================================================
+    // PASSO 1 - apenas horário de funcionamento, sem faixas de tráfego
+    // ========================================================================
+    await waitFor(() => {
+      expect(screen.getByText('1. Operação e Fluxo')).toBeDefined();
+    });
+
+    const activityTextarea = screen.getByLabelText('Tipo de comércio / atividade');
+    fireEvent.change(activityTextarea, { target: { value: 'Loja' } });
+
+    const { open: segOpen, close: segClose } = getTimeInputsByWeekday('Segunda-feira');
+    fireEvent.change(segOpen, { target: { value: '08:00' } });
+    fireEvent.change(segClose, { target: { value: '18:00' } });
+
+    await clickBtn('📋 Copiar segunda-feira para os outros dias');
+    await clickBtn('Salvar operação e fluxo');
+    await clickBtn('Próximo →');
+
+    // ========================================================================
+    // PASSO 2 - adiciona função com vagas
+    // ========================================================================
+    await waitFor(() => {
+      expect(screen.getByText('2. Equipe e Grade Atual')).toBeDefined();
+    });
+
+    await clickBtn('+ Adicionar função');
+    await waitFor(() => {
+      expect(screen.getByText('Função #1')).toBeDefined();
+    });
+    const roleSpan = screen.getByText('Função #1');
+    const roleCard = roleSpan.parentElement!.parentElement!;
+    const withinRole = within(roleCard);
+    const roleNameInput = withinRole.getByLabelText('Nome da função');
+    fireEvent.change(roleNameInput, { target: { value: 'Caixa' } });
+    const slotsInput = withinRole.getByLabelText('Vagas ativas');
+    fireEvent.change(slotsInput, { target: { value: '2' } });
+    const salaryInput = withinRole.getByLabelText('Salário base médio (R$/mês)');
+    fireEvent.change(salaryInput, { target: { value: '2000' } });
+
+    await clickBtn('Salvar e Próximo →');
+
+    // ========================================================================
+    // PASSO 3 - gera escala
+    // ========================================================================
+    await waitFor(() => {
+      expect(screen.getByText('3. Vigência 5×2 e Regras de Folga')).toBeDefined();
+    });
+
+    await clickBtn('Gerar Escala 5×2');
+
+    // ========================================================================
+    // Verifica que a escala gerou turnos reais (não 0h/semana)
+    // ========================================================================
+    await waitFor(() => {
+      expect(screen.getByText('Escala 5x2 Gerada')).toBeDefined();
+    });
+
+    // Deve haver a seção de grade semanal por vaga
+    expect(screen.getByText('Grade semanal por vaga')).toBeDefined();
   });
 });

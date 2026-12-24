@@ -66,7 +66,15 @@ export function Assistant({
         <AssistantStep1 intake={intake} onChange={handleChange} />
       )}
       {step === 2 && (
-        <AssistantStep2 intake={intake} onChange={handleChange} />
+        <AssistantStep2
+          intake={intake}
+          onChange={handleChange}
+          onNext={() => {
+            handleSaveStep();
+            goTo(3);
+          }}
+          onBack={() => goTo(1)}
+        />
       )}
       {step === 3 && (
         <AssistantStep3 intake={intake} onChange={handleChange} onGenerate={handleGenerate} />
@@ -80,7 +88,7 @@ export function Assistant({
         />
       )}
 
-      {!result && (
+      {!result && step !== 2 && (
         <div className="flex gap-3 justify-between mt-4">
           {Number(step) > 1 && (
             <button

@@ -62,7 +62,7 @@ export default function App() {
 
   if (!activeId || companies.length === 0) {
     return (
-      <div className="min-h-screen bg-slate-50 p-8">
+      <div className="min-h-screen bg-slate-50 p-8 overflow-x-hidden max-w-full">
         <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
           <ModeSelector mode={mode} onChange={setMode} />
           <div className="mt-8">
@@ -97,7 +97,7 @@ export default function App() {
   const activeIntake = activeCompany?.intake ?? DEFAULT_INTAKE;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 overflow-x-hidden max-w-full">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
