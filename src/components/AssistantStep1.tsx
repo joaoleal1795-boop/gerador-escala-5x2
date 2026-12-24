@@ -113,8 +113,9 @@ export function AssistantStep1({ intake, onChange }: AssistantStep1Props) {
 
       <div className="grid md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de comércio / atividade</label>
+          <label htmlFor="input-businessActivity" className="block text-sm font-medium text-slate-700 mb-1">Tipo de comércio / atividade</label>
           <textarea
+            id="input-businessActivity"
             value={intake.businessActivity}
             onChange={(e) => onChange('businessActivity', e.target.value)}
             placeholder="Ex.: mercearia, loja de roupas, padaria, clínica…"

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { ScheduleIntake } from '../engine/intake';
 import { AssistantStep1 } from './AssistantStep1';
 import { AssistantStep2 } from './AssistantStep2';
@@ -31,28 +31,34 @@ export function Assistant({
   const [intake, setIntake] = useState<ScheduleIntake>(initialIntake);
   const [showFreemium, setShowFreemium] = useState(false);
 
+  // Mantém uma referência ao intake mais recente para evitar problemas de fechamento
+  const intakeRef = useRef(intake);
+  intakeRef.current = intake;
+
   const goTo = useCallback((s: Step) => setStep(s), []);
 
   const handleChange = useCallback(
     (field: keyof ScheduleIntake, value: any) => {
       setIntake((prev) => ({ ...prev, [field]: value }));
-      onSave({ ...intake, [field]: value });
+      onSave({ ...intakeRef.current, [field]: value });
     },
-    [intake, onSave]
+    [onSave, intakeRef]
   );
 
   const handleGenerate = useCallback(() => {
-    const totalSlots = intake.roles.reduce((s, r) => s + (r.activeSlots || 0), 0);
+    const totalSlots = intakeRef.current.roles.reduce((s, r) => s + (r.activeSlots || 0), 0);
     if (totalSlots > 3) {
       setShowFreemium(true);
       return;
     }
-    onGenerate(intake);
-  }, [intake, onGenerate]);
+    setStep('result');
+    onGenerate(intakeRef.current);
+  }, [intakeRef, onGenerate]);
 
   const handleSaveStep = useCallback(() => {
-    onSave(intake);
-  }, [intake, onSave]);
+    // As mudanças já são salvas individualmente via onChange nos passos anteriores.
+    // Nada a fazer aqui além de garantir que o estado esteja sincronizado.
+  }, []);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -63,7 +69,7 @@ export function Assistant({
         <AssistantStep2 intake={intake} onChange={handleChange} />
       )}
       {step === 3 && (
-        <AssistantStep3 intake={intake} onChange={handleChange} />
+        <AssistantStep3 intake={intake} onChange={handleChange} onGenerate={handleGenerate} />
       )}
       {step === 'result' && result && (
         <ResultScreen
@@ -102,12 +108,6 @@ export function Assistant({
               >
                 Recomeçar
               </button>
-              <button
-                onClick={handleGenerate}
-                className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm transition"
-              >
-                Gerar Escala 5×2
-              </button>
             </>
           )}
         </div>
@@ -119,11 +119,12 @@ export function Assistant({
           onActivatePro={() => {
             setShowFreemium(false);
             (window as any).__pro_active = true;
+            setStep('result');
             if (step === 'result' && result) {
               // libera exportação
             } else {
               // permite gerar mesmo acima de 3 vagas (modo pro de teste)
-              onGenerate(intake);
+              onGenerate(intakeRef.current);
             }
           }}
         />

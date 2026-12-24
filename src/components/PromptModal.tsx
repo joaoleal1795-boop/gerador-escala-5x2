@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 interface PromptField {
   label: string;
@@ -26,20 +26,18 @@ export function PromptModal({
   onCancel,
   submitLabel = 'Salvar',
 }: PromptModalProps) {
-  const [values, setValues] = useState<Record<string, string>>({});
   const [activeField, setActiveField] = useState<string | null>(null);
+  const inputRefs = useRef<Record<string, HTMLInputElement>>({});
 
-  useEffect(() => {
-    if (open && fields.length > 0) {
-      setActiveField(fields[0].label);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = useCallback(() => {
+    const values: Record<string, string> = {};
+    fields.forEach((field) => {
+      const id = `prompt-${field.label}`;
+      const input = inputRefs.current[id];
+      values[field.label] = input?.value ?? '';
+    });
     onSubmit(values);
-  };
+  }, [fields, onSubmit]);
 
   return (
     <>
@@ -54,25 +52,35 @@ export function PromptModal({
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-lg font-bold text-slate-900 mb-4">{title}</h2>
-            <form onSubmit={handleSubmit} className="space-y-3">
-              {fields.map((field) => (
-                <div key={field.label} className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700 block">
-                    {field.label}
-                  </label>
-                  <input
-                    type={field.type ?? 'text'}
-                    value={values[field.label] ?? ''}
-                    onChange={(e) =>
-                      setValues({ ...values, [field.label]: e.target.value })
-                    }
-                    onFocus={() => setActiveField(field.label)}
-                    placeholder={field.placeholder ?? ''}
-                    autoFocus={activeField === field.label}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none placeholder-slate-400"
-                  />
-                </div>
-              ))}
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSubmit();
+              }}
+            >
+              {fields.map((field) => {
+                const id = `prompt-${field.label}`;
+                return (
+                  <div key={field.label} className="space-y-1">
+                    <label htmlFor={id} className="text-xs font-medium text-slate-700 block">
+                      {field.label}
+                    </label>
+                    <input
+                      ref={(el) => {
+                        inputRefs.current[id] = el!;
+                      }}
+                      id={id}
+                      defaultValue={field.initialValue ?? ''}
+                      type={field.type ?? 'text'}
+                      onFocus={() => setActiveField(field.label)}
+                      placeholder={field.placeholder ?? ''}
+                      autoFocus={activeField === field.label}
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none placeholder-slate-400"
+                    />
+                  </div>
+                );
+              })}
               <div className="mt-5 flex gap-2">
                 <button
                   type="button"

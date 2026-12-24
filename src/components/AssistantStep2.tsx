@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useCallback, useEffect } from 'react';
 import type {
@@ -63,8 +63,10 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
     setCurrentSchedule(cs);
   }, [intake]);
 
-  const saveRoles = useCallback(() => {
-    const arr: RoleConfig[] = roles.map((r) => ({
+  /** Atualiza o estado local de roles e propaga para o pai via onChange. */
+  const updateRoles = useCallback((next: RoleForm[]) => {
+    setRoles(next);
+    const arr: RoleConfig[] = next.map((r) => ({
       id: r.id,
       name: r.name,
       activeSlots: r.activeSlots,
@@ -72,10 +74,12 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
       avgMonthlyBaseSalaryCents: r.avgMonthlyBaseSalaryCents,
     }));
     onChange('roles', arr);
-  }, [roles, onChange]);
+  }, [onChange]);
 
-  const saveCurrent = useCallback(() => {
-    const arr: CurrentSlotSchedule[] = currentSchedule.map((s) => ({
+  /** Atualiza o estado local de currentSchedule e propaga para o pai via onChange. */
+  const updateCurrent = useCallback((next: CurrentShiftForm[]) => {
+    setCurrentSchedule(next);
+    const arr: CurrentSlotSchedule[] = next.map((s) => ({
       slotCode: s.slotCode,
       roleId: s.roleId,
       workedWeekdays: s.workedWeekdays,
@@ -84,7 +88,7 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
       daysOff: s.daysOff,
     }));
     onChange('currentSchedule', arr);
-  }, [currentSchedule, onChange]);
+  }, [onChange]);
 
   const addRole = useCallback(() => {
     const next = [...roles];
@@ -95,14 +99,13 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
       headcountByTraffic: { low: 1, medium: 1, high: 1 },
       avgMonthlyBaseSalaryCents: 200000,
     });
-    setRoles(next);
-    saveRoles();
-  }, [roles, saveRoles]);
+    updateRoles(next);
+  }, [roles, updateRoles]);
 
   const removeRole = useCallback((id: string) => {
-    setRoles((prev) => prev.filter((r) => r.id !== id));
-    saveRoles();
-  }, [saveRoles]);
+    const next = roles.filter((r) => r.id !== id);
+    updateRoles(next);
+  }, [roles, updateRoles]);
 
   const addCurrentShift = useCallback(() => {
     const next = [...currentSchedule];
@@ -114,14 +117,13 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
       endMinute: 1020,
       daysOff: [0, 6] as Weekday[],
     });
-    setCurrentSchedule(next);
-    saveCurrent();
-  }, [currentSchedule, roles, saveCurrent]);
+    updateCurrent(next);
+  }, [currentSchedule, roles, updateCurrent]);
 
   const removeCurrent = useCallback((idx: number) => {
-    setCurrentSchedule((prev) => prev.filter((_, i) => i !== idx));
-    saveCurrent();
-  }, [saveCurrent]);
+    const next = currentSchedule.filter((_, i) => i !== idx);
+    updateCurrent(next);
+  }, [currentSchedule, updateCurrent]);
 
   // Códigos de vaga gerados automaticamente
   const positionCodes: string[] = [];
@@ -156,39 +158,42 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
               </div>
               <div className="grid md:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">Nome da função</label>
+                  <label htmlFor={`input-roleName-${idx}`} className="block text-xs font-medium text-slate-500 mb-1">Nome da função</label>
                   <input
+                    id={`input-roleName-${idx}`}
                     value={r.name}
                     onChange={(e) => {
                       const next = [...roles];
                       next[idx] = { ...next[idx], name: e.target.value };
-                      setRoles(next);
+                      updateRoles(next);
                     }}
                     className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">Vagas ativas</label>
+                  <label htmlFor={`input-activeSlots-${idx}`} className="block text-xs font-medium text-slate-500 mb-1">Vagas ativas</label>
                   <input
+                    id={`input-activeSlots-${idx}`}
                     type="number"
                     value={r.activeSlots}
                     onChange={(e) => {
                       const next = [...roles];
                       next[idx] = { ...next[idx], activeSlots: Math.max(1, Number(e.target.value) || 1) };
-                      setRoles(next);
+                      updateRoles(next);
                     }}
                     className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">Salário base médio (R$/mês)</label>
+                  <label htmlFor={`input-salary-${idx}`} className="block text-xs font-medium text-slate-500 mb-1">Salário base médio (R$/mês)</label>
                   <input
+                    id={`input-salary-${idx}`}
                     type="number"
                     value={r.avgMonthlyBaseSalaryCents / 100}
                     onChange={(e) => {
                       const next = [...roles];
                       next[idx] = { ...next[idx], avgMonthlyBaseSalaryCents: Math.round((Number(e.target.value) || 0) * 100) };
-                      setRoles(next);
+                      updateRoles(next);
                     }}
                     className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm"
                   />
@@ -212,7 +217,7 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
                               ...next[idx],
                               headcountByTraffic: { ...next[idx].headcountByTraffic, [level]: Math.max(0, Number(e.target.value) || 0) },
                             };
-                            setRoles(next);
+                            updateRoles(next);
                           }}
                           className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm"
                         />
@@ -228,7 +233,7 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
           onClick={addRole}
           className="mt-3 text-xs bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded hover:bg-indigo-200 transition"
         >
-        + Adicionar função
+          + Adicionar função
         </button>
       </div>
 
@@ -258,7 +263,7 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
                   onChange={(e) => {
                     const next = [...currentSchedule];
                     next[idx] = { ...next[idx], slotCode: e.target.value };
-                    setCurrentSchedule(next);
+                    updateCurrent(next);
                   }}
                   className="flex-1 px-2 py-1 border border-slate-300 rounded text-sm"
                   placeholder="Código do turno"
@@ -268,7 +273,7 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
                   onChange={(e) => {
                     const next = [...currentSchedule];
                     next[idx] = { ...next[idx], roleId: e.target.value };
-                    setCurrentSchedule(next);
+                    updateCurrent(next);
                   }}
                   className="px-2 py-1 border border-slate-300 rounded text-sm bg-white"
                 >
@@ -277,21 +282,24 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
                   ))}
                 </select>
                 <div className="flex gap-1">
-                  {WEEKDAYS.map((wd) => (
-                    <button
-                      key={wd}
-                      onClick={() => {
-                        const next = [...currentSchedule];
-                        const days = new Set(next[idx]!.workedWeekdays);
-                        if (days.has(wd)) days.delete(wd); else days.add(wd);
-                        next[idx] = { ...next[idx], workedWeekdays: [...days] as Weekday[] };
-                        setCurrentSchedule(next);
-                      }}
-                      className={`w-5 h-5 rounded text-xs ${s.workedWeekdays.includes(wd) ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'}`}
-                    >
-                      {weekdayName(wd, true)}
-                    </button>
-                  ))}
+                  {WEEKDAYS.map((wd) => {
+                    const isWorked = s.workedWeekdays.includes(wd);
+                    return (
+                      <button
+                        key={wd}
+                        onClick={() => {
+                          const next = [...currentSchedule];
+                          const days = new Set(next[idx]!.workedWeekdays);
+                          if (days.has(wd)) days.delete(wd); else days.add(wd);
+                          next[idx] = { ...next[idx], workedWeekdays: [...days] as Weekday[] };
+                          updateCurrent(next);
+                        }}
+                        className={`w-5 h-5 rounded text-xs ${isWorked ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'}`}
+                      >
+                        {weekdayName(wd, true)}
+                      </button>
+                    );
+                  })}
                 </div>
                 <input
                   type="time"
@@ -300,7 +308,7 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
                     const next = [...currentSchedule];
                     const parts = e.target.value.split(':').map(Number);
                     next[idx] = { ...next[idx], startMinute: parts[0] * 60 + parts[1] };
-                    setCurrentSchedule(next);
+                    updateCurrent(next);
                   }}
                   className="w-16 px-1.5 py-1 border border-slate-300 rounded text-xs"
                 />
@@ -312,7 +320,7 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
                     const next = [...currentSchedule];
                     const parts = e.target.value.split(':').map(Number);
                     next[idx] = { ...next[idx], endMinute: parts[0] * 60 + parts[1] };
-                    setCurrentSchedule(next);
+                    updateCurrent(next);
                   }}
                   className="w-16 px-1.5 py-1 border border-slate-300 rounded text-xs"
                 />
@@ -352,8 +360,8 @@ export function AssistantStep2({ intake, onChange }: AssistantStep2Props) {
       <div className="text-right">
         <button
           onClick={() => {
-            saveRoles();
-            saveCurrent();
+            // Salvar já é feito imediatamente via updateRoles/updateCurrent.
+            // Este botão mantém compatibilidade com fluxos existentes.
           }}
           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm transition"
         >

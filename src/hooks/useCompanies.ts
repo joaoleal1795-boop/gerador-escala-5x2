@@ -51,14 +51,17 @@ export function useCompanies() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setCompanies(JSON.parse(raw));
+      // Somente popula do localStorage no mount inicial (companies vazio)
+      if (raw && companies.length === 0) {
+        setCompanies(JSON.parse(raw));
+      }
       const m = localStorage.getItem(MODE_KEY);
       if (m === 'business_owner' || m === 'accountant_partner') setMode(m);
       if (companies.length > 0 && !activeId) setActiveId(companies[0].id);
     } catch {
       // ignora erros de storage
     }
-  }, [activeId]);
+  }, []); // Execute apenas no mount para não sobrescrever companies ao mudar activeId
 
   useEffect(() => {
     try {

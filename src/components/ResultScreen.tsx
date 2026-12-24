@@ -1,16 +1,11 @@
 'use client';
 
-import type { ScheduleResult } from '../engine/scheduler';
+import { useState } from 'react';
 import type { ScheduleIntake } from '../engine/intake';
+import type { ScheduleResult } from '../engine/scheduler';
 import { money, hoursMinutes, weekdayName, hhmm } from '../lib/format';
 import { WeeklyGrid } from './WeeklyGrid';
-
-interface ResultScreenProps {
-  intake: ScheduleIntake;
-  result: ScheduleResult;
-  onRegenerate: () => void;
-  onExport: () => void;
-}
+import { FreemiumModal } from './FreemiumModal';
 
 function trafficLabel(level: string): string {
   const map: Record<string, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto' };
@@ -18,7 +13,24 @@ function trafficLabel(level: string): string {
 }
 
 export function ResultScreen({ intake, result, onRegenerate, onExport }: ResultScreenProps) {
+  const [showExportFreemium, setShowExportFreemium] = useState(false);
   const isPro = (window as any).__pro_active === true;
+
+  const handlePrint = () => {
+    if (!isPro) {
+      setShowExportFreemium(true);
+      return;
+    }
+    window.print();
+  };
+
+  const handleExport = () => {
+    if (!isPro) {
+      setShowExportFreemium(true);
+      return;
+    }
+    onExport();
+  };
 
   return (
     <div className="space-y-6">
@@ -33,13 +45,6 @@ export function ResultScreen({ intake, result, onRegenerate, onExport }: ResultS
             className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
           >
             Recomeçar
-          </button>
-          <button
-            onClick={onExport}
-            disabled={!isPro}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Exportar
           </button>
         </div>
       </div>
@@ -172,16 +177,43 @@ export function ResultScreen({ intake, result, onRegenerate, onExport }: ResultS
         </div>
       )}
 
-      <div className="text-right">
+      <div className="flex gap-2">
         <button
-          onClick={() => {
-            window.print();
-          }}
+          onClick={handlePrint}
           className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition"
         >
           Imprimir / Salvar PDF
         </button>
+        <button
+          onClick={handleExport}
+          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm transition"
+        >
+          Copiar Resumo para WhatsApp
+        </button>
+        <button
+          onClick={handleExport}
+          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm transition"
+        >
+          Exportar CSV para Contabilidade/eSocial
+        </button>
       </div>
+
+      {showExportFreemium && (
+        <FreemiumModal
+          onClose={() => setShowExportFreemium(false)}
+          onActivatePro={() => {
+            setShowExportFreemium(false);
+            (window as any).__pro_active = true;
+          }}
+        />
+      )}
     </div>
   );
+}
+
+interface ResultScreenProps {
+  intake: ScheduleIntake;
+  result: ScheduleResult;
+  onRegenerate: () => void;
+  onExport: () => void;
 }

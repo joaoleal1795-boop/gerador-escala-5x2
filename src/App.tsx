@@ -78,6 +78,18 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        <PromptModal
+          open={showCreateModal}
+          title="Nova empresa"
+          fields={[
+            { label: 'Nome/apelido da empresa', placeholder: 'Ex.: Minha Loja LTDA', initialValue: '' },
+            { label: 'CNPJ (opcional)', placeholder: '00.000.000/0000-00', type: 'text', initialValue: '' },
+          ]}
+          onSubmit={handleCreateModalSubmit}
+          onCancel={() => setShowCreateModal(false)}
+          submitLabel="Cadastrar"
+        />
       </div>
     );
   }
